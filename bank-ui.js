@@ -4,7 +4,7 @@ import {
     getBank, fmtMoney, roundMoney, addTransaction, deleteTransaction, incomeExpenseTotals,
     getBankReminders, monthlyObligations, monthlyLoanPayment, spendingByCategory,
     takeLoan, calculateLoan, loanSchedule, loanPaymentAmount, loanPaidThisMonth, payLoanInstallment, deleteLoan,
-    addRecurring, payRecurring, delRecurring, billPaid, bankToday,
+    addRecurring, payRecurring, delRecurring, billPaid, bankToday, MAX_BILLS,
 } from './bank.js';
 import { getMeta } from './state.js';
 import { currencyInfo, currencyStep } from './currencies.js';
@@ -182,7 +182,7 @@ function openBillForm(host, api, category = 'другое', name = '') {
     form.onsubmit = event => {
         event.preventDefault(); if (owner !== getMeta()) { closePhoneSheet(shade); return; }
         const result = addRecurring({ name:f.name.value.trim(), amount:f.amount.value, repeat:f.repeat.value, date:f.date.value, day:f.day.value, category:f.category.value });
-        if (!result) { showError(form,'Проверь сумму и дату'); return; }
+        if (!result) { showError(form, getBank().recurring.length >= MAX_BILLS ? `You already have ${MAX_BILLS} bills. Delete one first.` : 'Проверь сумму и дату'); return; }
         closePhoneSheet(shade); api.updateInjection(); api.render(); api.toast('Платёж добавлен','fa-check');
     };
 }

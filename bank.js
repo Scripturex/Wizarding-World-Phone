@@ -43,6 +43,8 @@ export function getBank() {
     if (!Array.isArray(b.transactions)) b.transactions = [];
     if (!Array.isArray(b.loans)) b.loans = [];
     if (!Array.isArray(b.recurring)) b.recurring = [];
+    // No more than MAX_BILLS bills. Extra ones the AI or the story added go first; the ones you made stay.
+    for (let i = 0; b.recurring.length > MAX_BILLS && i < b.recurring.length;) { if (b.recurring[i].fromStory) b.recurring.splice(i, 1); else i++; }
     if (!Array.isArray(b.seenTags)) b.seenTags = [];
     if (!Array.isArray(b.seenRpBalances)) b.seenRpBalances = [];
     // Операции, проведённые самим телефоном и ещё не подтверждённые ролевой:
@@ -314,8 +316,10 @@ export function monthlyLoanPayment() {
 }
 
 // ── Обязательные (регулярные) платежи ──
+export const MAX_BILLS = 10;
 export function addRecurring({ name, amount, day, category = 'подписка', repeat = 'monthly', date = '' }) {
     const b = getBank();
+    if (b.recurring.length >= MAX_BILLS) return null;
     const sum = Math.abs(roundMoney(amount));
     if (!sum) return null;
     if (repeat === 'once' && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
@@ -401,7 +405,7 @@ export function getBankReminders() {
         const dueDate = dueDay(l.day);
         if (day >= dueDate) due.push({ kind: 'loan', id: l.id, name: l.name, amount:loanPaymentAmount(l), day:dueDate, overdue:day > dueDate });
     }
-    return due;
+    return due.slice(0, MAX_BILLS);
 }
 
 // ── Траты по категориям (для сводки) ──

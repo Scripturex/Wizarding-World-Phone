@@ -404,17 +404,19 @@ function createWandButton() {
 
 // Напоминания банка: тост о новых наступивших/просроченных обязательных платежах
 // (один раз на платёж в RP-месяц, чтобы не спамить)
-let _bankReminded = new Set();
+// One pop-up for all the bills that just came due, remembered with the chat so reloading doesn't repeat it.
 export function notifyBankReminders() {
     if (!isPhoneAppInstalled('bank') || !getSettings().isEnabled) return;
     try {
         const ym = (getRpDateTime() ? `${getRpDateTime().year}-${getRpDateTime().month}` : new Date().toISOString().slice(0, 7));
-        for (const r of getBankReminders()) {
-            const key = r.kind + r.id + ':' + ym;
-            if (_bankReminded.has(key)) continue;
-            _bankReminded.add(key);
-            toast(`${r.overdue ? 'Просрочен платёж' : 'Пора оплатить'}: ${r.name} — ${fmtMoney(r.amount)}`, r.kind === 'loan' ? 'fa-landmark' : 'fa-file-invoice-dollar');
-        }
+        const meta = getMeta(); const seen = new Set(Array.isArray(meta.bankNotified) ? meta.bankNotified : []);
+        const fresh = getBankReminders().filter((r) => !seen.has(r.kind + r.id + ':' + ym));
+        if (!fresh.length) return;
+        for (const r of fresh) seen.add(r.kind + r.id + ':' + ym);
+        meta.bankNotified = [...seen].slice(-60); saveMeta();
+        const total = fresh.reduce((a, r) => a + (Number(r.amount) || 0), 0), late = fresh.some((r) => r.overdue);
+        toast(fresh.length === 1 ? `${fresh[0].overdue ? 'Payment overdue' : 'Time to pay'}: ${fresh[0].name} — ${fmtMoney(fresh[0].amount)}`
+            : `${fresh.length} bills ${late ? 'due or overdue' : 'due'} — ${fmtMoney(total)} in all`, 'fa-file-invoice-dollar');
     } catch (e) { /* ignore */ }
 }
 
